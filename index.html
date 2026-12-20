@@ -340,7 +340,7 @@
                         </button>
                         <span id="login-sync-status-hint" class="text-[10px] text-slate-400"></span>
                     </div>
-                    <div class="text-[11px] text-slate-500">RED Ricklefs Eisenbahn-Dienstleistungen GmbH · Varel · <span class="font-mono text-sky-400/80">v1.27.0</span></div>
+                    <div class="text-[11px] text-slate-500">RED Ricklefs Eisenbahn-Dienstleistungen GmbH · Varel · <span class="font-mono text-sky-400/80">v1.36.0</span></div>
                 </div>
             </div>
         </div>
@@ -555,12 +555,17 @@
                     <span class="inline-flex items-center gap-1.5"><span class="dot-erfasst"></span> Erfasst (offen)</span>
                     <span class="inline-flex items-center gap-1.5"><span class="dot-abgerechnet"></span> Abgerechnet</span>
                     <span class="inline-flex items-center gap-1">🏖️ Urlaub</span>
-                    <span class="inline-flex items-center gap-1 text-sky-300/85">→ 2-tägig</span>
+                    <span class="inline-flex items-center gap-1 text-sky-300/85">→ Nachtschicht</span>
+                    <span class="inline-flex items-center gap-1 text-orange-300/90">⚡ Ausfallschicht (bezahlt)</span>
                 </div>
-                <div class="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-[10px] sm:text-[11px] font-bold text-sky-300/80">
-                    <div>Mo</div><div>Di</div><div>Mi</div><div>Do</div><div>Fr</div><div>Sa</div><div>So</div>
+                <div id="calendar-swipe-wrap" class="space-y-1.5 select-none touch-pan-y">
+                    <div class="grid grid-cols-[2.2rem_repeat(7,minmax(0,1fr))] sm:grid-cols-[2.6rem_repeat(7,minmax(0,1fr))] gap-1 sm:gap-1.5 text-center text-[10px] sm:text-[11px] font-bold text-sky-300/80">
+                        <div class="text-sky-400/75 font-mono">KW</div>
+                        <div>Mo</div><div>Di</div><div>Mi</div><div>Do</div><div>Fr</div><div>Sa</div><div>So</div>
+                    </div>
+                    <div id="calendar-grid" class="grid grid-cols-[2.2rem_repeat(7,minmax(0,1fr))] sm:grid-cols-[2.6rem_repeat(7,minmax(0,1fr))] gap-1 sm:gap-1.5"></div>
+                    <div class="text-[10px] text-sky-300/60 text-center pt-0.5">↔ Zum Blättern einfach links / rechts wischen</div>
                 </div>
-                <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
                 <div id="shifts-month-summary" class="font-mono text-xs text-sky-200 font-bold text-right"></div>
                 <div id="shifts-list-container" class="space-y-2.5"></div>
             </div>
@@ -883,7 +888,7 @@
         <section id="tab-settings" class="hidden space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 px-1">
                 <div>
-                    <h2 class="text-base font-extrabold text-white flex flex-wrap items-center gap-2">⚙️ Verwaltung &amp; Einstellungen (Chef) <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-950/90 border border-sky-400/35 text-sky-300">App v1.27.0</span></h2>
+                    <h2 class="text-base font-extrabold text-white flex flex-wrap items-center gap-2">⚙️ Verwaltung &amp; Einstellungen (Chef) <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-950/90 border border-sky-400/35 text-sky-300">App v1.36.0</span></h2>
                     <p class="text-[11px] text-sky-200/75">Alle Bereiche kompakt auf einen Blick – tippe einfach den gewünschten Bereich an.</p>
                 </div>
                 <div class="flex gap-1.5">
@@ -1183,6 +1188,10 @@
                     <label class="flex items-start gap-2 cursor-pointer">
                         <input id="lexware-upload-rbu-pdf" type="checkbox" checked class="accent-emerald-500 mt-0.5">
                         <span><strong>Zusätzlich RBU-PDF (Querformat) ins Lexware-Belegarchiv laden &amp; lokal speichern</strong> <span class="text-[10px] text-sky-300/75">(für E-Mail-Versand als separates PDF)</span></span>
+                    </label>
+                    <label class="flex items-start gap-2 cursor-pointer">
+                        <input id="lexware-rbu-include-activities" type="checkbox" checked class="accent-sky-400 mt-0.5">
+                        <span><strong>Einzelne Aktivitäten (V1, Zugfahrt, Gastfahrt, Pause, A1) mit in die RBU aufnehmen</strong> <span class="text-[10px] text-sky-300/75">(gilt für RBU-PDF Querformat &amp; Lexware-Textanlage)</span></span>
                     </label>
                     <div class="text-[10px] text-sky-300/75 leading-snug">
                         ℹ️ <em>Hinweis zur Lexware-API:</em> Lexware erlaubt über die Public-API aktuell keinen direkten PDF-Dateianhang an Ausgangsrechnungen. Mit der Text-Anlage ist die RBU direkt fest auf der Rechnung, und das Querformat-PDF landet zusätzlich im Lexware-Archiv &amp; auf deinem Gerät.
@@ -1814,13 +1823,45 @@
     <!-- ===================== SCHICHT-MODAL (ERFASSEN & BEARBEITEN) ===================== -->
     <div id="shift-edit-modal" class="hidden fixed inset-0 z-[55] bg-slate-950/85 flex items-center justify-center p-3 overflow-y-auto">
         <div class="glass-panel rounded-2xl max-w-xl w-full max-h-[92dvh] overflow-y-auto p-4 sm:p-5 space-y-3 border border-sky-400/40 my-auto">
-            <div class="flex items-center justify-between">
-                <h3 id="edit-modal-title" class="text-base font-extrabold text-white">Schicht erfassen</h3>
-                <button type="button" onclick="closeShiftModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">✕</button>
+            <div class="flex items-center justify-between gap-2">
+                <h3 id="edit-modal-title" class="text-base font-extrabold text-white truncate">Schicht erfassen</h3>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="btn-shift-start-live-modal" onclick="startLiveFromEditingShift()" class="hidden px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-950/40 transition">▶ Live starten</button>
+                    <button type="button" onclick="closeShiftModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">✕</button>
+                </div>
             </div>
             <div id="shift-submitted-banner" class="hidden px-3 py-2 rounded-xl bg-emerald-950/75 border border-emerald-400/45 text-emerald-200 text-[11px] font-bold flex items-center justify-between gap-2"></div>
             <form onsubmit="saveShiftForm(event)" class="space-y-3">
                 <input type="hidden" id="shift-edit-id">
+                <!-- AKTIVITÄTEN-ABLAUF (DIREKT OBEN SICHTBAR & INTUITIV) -->
+                <div class="p-3 rounded-xl bg-[#040d1f]/95 border border-sky-400/35 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                            <span class="text-xs font-extrabold text-white">🕒 Zeitplan / Aktivitäten</span>
+                            <span id="shift-activities-span-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-900 border border-sky-400/30 text-sky-300"></span>
+                            <span id="shift-activities-count-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-950/90 border border-sky-400/35 text-sky-200"></span>
+                            <span id="shift-activities-gap-badge" class="hidden px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-950/90 border border-amber-400/45 text-amber-200"></span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1">
+                            <button type="button" id="btn-shift-act-ai-fill" onclick="fillShiftActivitiesGapsWithAi()" title="Lücken und Ablauf automatisch per KI ergänzen" class="px-2 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-[10px] font-extrabold text-white">🤖 KI</button>
+                            <button type="button" onclick="autoFillShiftActivityTimes()" title="Offene Zeiten automatisch schließen" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-sky-400/25 text-[10px] font-bold text-sky-200">⚡ Zeiten</button>
+                            <button type="button" onclick="addShiftModalActivityRow()" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-extrabold">➕ Neu</button>
+                        </div>
+                    </div>
+                    <div id="shift-activities-editor" class="space-y-1.5 max-h-[38vh] sm:max-h-[42vh] overflow-y-auto pr-1 overscroll-contain"></div>
+                    <div id="shift-activities-empty" class="text-[11px] text-sky-300/80 px-1 py-1">
+                        Noch keine Aktivitäten eingetragen – unten mit 1 Tipp hinzufügen oder über <strong>„🤖 KI“</strong> ergänzen.
+                    </div>
+                    <!-- Kompakte 1-Tipp Schnell-Leiste -->
+                    <div class="flex flex-wrap items-center gap-1 pt-1 border-t border-sky-400/15">
+                        <button type="button" onclick="quickAddShiftActivityStep('dienst','V1 Vorbereitung',30)" class="px-2 py-1 rounded-lg bg-sky-950/90 hover:bg-sky-900 border border-sky-400/30 text-[10px] font-bold text-sky-100">+ V1</button>
+                        <button type="button" onclick="quickAddShiftActivityStep('dienst','Zugfahrt',0)" class="px-2 py-1 rounded-lg bg-sky-950/90 hover:bg-sky-900 border border-sky-400/30 text-[10px] font-bold text-sky-100">+ 🚆 Zug</button>
+                        <button type="button" onclick="quickAddShiftActivityStep('gastfahrt','Gastfahrt',0)" class="px-2 py-1 rounded-lg bg-amber-950/80 hover:bg-amber-900 border border-amber-400/30 text-[10px] font-bold text-amber-100">+ 🚕 Gastfahrt</button>
+                        <button type="button" onclick="quickAddShiftActivityStep('dienst','Übergang',0)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-400/35 text-[10px] font-bold text-amber-100">+ 🔄 Übergang</button>
+                        <button type="button" onclick="quickAddShiftActivityStep('pause','Pause',30)" class="px-2 py-1 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-400/30 text-[10px] font-bold text-emerald-100">+ ☕ Pause</button>
+                        <button type="button" onclick="quickAddShiftActivityStep('dienst','A1 Abschluss',30)" class="px-2 py-1 rounded-lg bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-400/30 text-[10px] font-bold text-indigo-100">+ A1</button>
+                    </div>
+                </div>
                 <div id="shift-emp-row" class="hidden">
                     <label class="block text-[10px] text-sky-200/75 mb-1">Mitarbeiter (Chef-Zuweisung)</label>
                     <select id="shift-employee-select" class="pro-input w-full px-3 py-2 rounded-xl text-xs font-bold">
@@ -1832,19 +1873,19 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                         <label class="block text-[10px] text-sky-200/75 mb-1">Startdatum</label>
-                        <input id="shift-date" type="date" required onchange="syncShiftEndDateAuto(); updateShiftVmaLivePreview()" class="pro-input w-full px-3 py-2 rounded-xl text-xs font-mono">
+                        <input id="shift-date" type="date" required onchange="syncShiftEndDateAuto(); updateShiftVmaLivePreview(); renderShiftModalActivities()" class="pro-input w-full px-3 py-2 rounded-xl text-xs font-mono">
                     </div>
                     <div>
-                        <label class="block text-[10px] text-sky-200/75 mb-1">Enddatum <span class="text-sky-300/70">(bei 2-tägig / Nachtschicht)</span></label>
-                        <input id="shift-end-date" type="date" oninput="this.dataset.manual='1'; updateShiftVmaLivePreview()" class="pro-input w-full px-3 py-2 rounded-xl text-xs font-mono">
+                        <label class="block text-[10px] text-sky-200/75 mb-1">Enddatum <span class="text-sky-300/70">(bei Nachtschicht)</span></label>
+                        <input id="shift-end-date" type="date" oninput="this.dataset.manual='1'; updateShiftVmaLivePreview(); renderShiftModalActivities()" class="pro-input w-full px-3 py-2 rounded-xl text-xs font-mono">
                     </div>
                     <div>
                         <label class="block text-[10px] text-sky-200/75 mb-1">Dienstbeginn</label>
-                        <input id="shift-start" type="time" required onchange="syncShiftEndDateAuto(); updateShiftVmaLivePreview()" class="pro-input w-full px-3 py-2 rounded-xl text-xs font-mono">
+                        <input id="shift-start" type="time" required onchange="syncShiftEndDateAuto(); updateShiftVmaLivePreview(); renderShiftModalActivities()" class="pro-input w-full px-3 py-2 rounded-xl text-xs font-mono">
                     </div>
                     <div>
                         <label class="block text-[10px] text-sky-200/75 mb-1">Dienstende</label>
-                        <input id="shift-end" type="time" required onchange="syncShiftEndDateAuto(); updateShiftVmaLivePreview()" class="pro-input w-full px-3 py-2 rounded-xl text-xs font-mono">
+                        <input id="shift-end" type="time" required onchange="syncShiftEndDateAuto(); updateShiftVmaLivePreview(); renderShiftModalActivities()" class="pro-input w-full px-3 py-2 rounded-xl text-xs font-mono">
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block text-[10px] text-sky-200/75 mb-1">Auftraggeber</label>
@@ -1870,6 +1911,7 @@
                         <select id="shift-status" class="pro-input w-full px-3 py-2 rounded-xl text-xs font-bold">
                             <option value="erfasst">✅ Abgegeben (vollständig erfasst)</option>
                             <option value="geplant">⏳ Geplant (noch nicht gefahren)</option>
+                            <option value="ausfall">⚡ Ausfallschicht (bezahlt)</option>
                             <option value="abgerechnet" id="opt-status-billed">💶 Abgerechnet</option>
                         </select>
                     </div>
@@ -1902,9 +1944,9 @@
                         <span id="shift-vma-live-badge" class="px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/40 text-emerald-200 font-mono text-[10px] font-extrabold">0,00 €</span>
                     </div>
                     <select id="shift-vma-type" onchange="updateShiftVmaLivePreview()" class="pro-input w-full px-2.5 py-1.5 rounded-lg text-xs font-bold">
-                        <option value="auto">✨ Automatisch (erkennt > 8 h, 2-tägig &amp; Übernachtung)</option>
+                        <option value="auto">✨ Automatisch (erkennt > 8 h, Nachtschicht &amp; Übernachtung)</option>
                         <option value="anabreise">An- / Abreisetag mit Übernachtung (14,00 €)</option>
-                        <option value="overnight2d">2-tägige Reise mit Übernachtung (28,00 € = 2×14 €)</option>
+                        <option value="overnight2d">Nachtschicht mit Übernachtung (28,00 € = 2×14 €)</option>
                         <option value="full24">Ganzer Reisetag / 24 h auswärts (28,00 €)</option>
                         <option value="none">Keine VMA (0,00 €)</option>
                     </select>
@@ -1995,9 +2037,9 @@
                     <span id="ssc-vma-badge" class="px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-400/40 text-emerald-200 font-mono text-[10px] font-extrabold">0,00 €</span>
                 </div>
                 <select id="ssc-vma-type" onchange="updateShiftCheckVmaPreview()" class="pro-input w-full px-2.5 py-1.5 rounded-lg text-xs font-bold">
-                    <option value="auto">✨ Automatisch (erkennt > 8 h, 2-tägig &amp; Übernachtung)</option>
+                    <option value="auto">✨ Automatisch (erkennt > 8 h, Nachtschicht &amp; Übernachtung)</option>
                     <option value="anabreise">An- / Abreisetag mit Übernachtung (14,00 €)</option>
-                    <option value="overnight2d">2-tägige Reise mit Übernachtung (28,00 € = 2×14 €)</option>
+                    <option value="overnight2d">Nachtschicht mit Übernachtung (28,00 € = 2×14 €)</option>
                     <option value="full24">Ganzer Reisetag / 24 h auswärts (28,00 €)</option>
                     <option value="none">Keine VMA (0,00 €)</option>
                 </select>
@@ -2540,8 +2582,8 @@
             window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
 
-        const APP_VERSION = '1.27.0';
-        const APP_VERSION_CODE = 12700;
+        const APP_VERSION = '1.36.0';
+        const APP_VERSION_CODE = 13600;
         const STORAGE_KEY = 'red_railtime_state_v1';
         const SESSION_KEY = 'red_railtime_session_v1';
         const DS100_CACHE_KEY = 'red_railtime_ds100_cache_v5';
@@ -16022,7 +16064,7 @@ ZWBS|Brest-Severny|Bf`;
                     emailjs: Object.assign({ publicKey: '', serviceId: '', templateId: '' }, p.emailjs || {}),
                     aiConfig: Object.assign({ enabled: true, rosterAiEnabled: true, carDetectAiEnabled: true, shiftCheckEnabled: true, apiKey: '', model: 'auto', customModel: '', shareWithTeam: true, autoResearchValidity: true, confirmOnWarning: true }, p.aiConfig || {}),
                     shiftCheckEnabled: p.shiftCheckEnabled !== false,
-                    lexwareConfig: Object.assign({ apiKey: '', pin: '', proxyUrl: '', attachRbuText: true, uploadRbuPdf: true }, p.lexwareConfig || {}),
+                    lexwareConfig: Object.assign({ apiKey: '', pin: '', proxyUrl: '', attachRbuText: true, uploadRbuPdf: true, rbuIncludeActivities: true }, p.lexwareConfig || {}),
                     costGlobals: Object.assign({}, DEFAULT_COST_GLOBALS, p.costGlobals || {}),
                     employeeCosts: (p.employeeCosts && typeof p.employeeCosts === 'object') ? p.employeeCosts : {},
                     monthlyExtraCosts: Array.isArray(p.monthlyExtraCosts) ? p.monthlyExtraCosts : [],
@@ -16056,7 +16098,7 @@ ZWBS|Brest-Severny|Bf`;
                     emailjs: { publicKey: '', serviceId: '', templateId: '' },
                     aiConfig: { enabled: true, rosterAiEnabled: true, carDetectAiEnabled: true, shiftCheckEnabled: true, apiKey: '', model: 'auto', customModel: '', shareWithTeam: true, autoResearchValidity: true, confirmOnWarning: true },
                     shiftCheckEnabled: true,
-                    lexwareConfig: { apiKey: '', pin: '', proxyUrl: '', attachRbuText: true, uploadRbuPdf: true },
+                    lexwareConfig: { apiKey: '', pin: '', proxyUrl: '', attachRbuText: true, uploadRbuPdf: true, rbuIncludeActivities: true },
                     costGlobals: Object.assign({}, DEFAULT_COST_GLOBALS),
                     employeeCosts: {},
                     monthlyExtraCosts: [],
@@ -21586,7 +21628,7 @@ out center tags;`;
                         <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                             <span class="font-mono font-bold text-white">${dateLbl}</span>
                             <span class="font-mono text-sky-300">${escapeHtml(s.start)}–${escapeHtml(s.end)}</span>
-                            ${multi ? `<span class="px-1.5 py-0.5 rounded bg-sky-950/90 border border-sky-400/40 text-sky-200 text-[10px] font-bold">🌙 ${getShiftDaySpan(s)+1}-tägig</span>` : ''}
+                            ${multi ? `<span class="px-1.5 py-0.5 rounded bg-sky-950/90 border border-sky-400/40 text-sky-200 text-[10px] font-bold">🌙 ${getShiftDaySpan(s) === 1 ? 'Nachtschicht' : ('Nachtschicht (' + (getShiftDaySpan(s)+1) + ' Tage)')}</span>` : ''}
                             <span class="text-emerald-300 font-bold">${escapeHtml(s.customer)}</span>
                             ${s.umlauf ? `<span class="px-1.5 py-0.5 rounded bg-indigo-950/90 border border-indigo-400/40 text-indigo-200 font-mono text-[10px]">Umlauf ${escapeHtml(s.umlauf)}</span>` : ''}
                             ${s.v1a1Added ? `<span class="px-1.5 py-0.5 rounded bg-teal-950/90 border border-teal-400/40 text-teal-200 font-mono text-[10px] font-bold">🔧 +${escapeHtml(s.v1a1Added)}</span>` : ''}
@@ -21757,7 +21799,7 @@ out center tags;`;
                 reason = 'Ganzer Reisetag / 24 h (28,00 €)';
             } else if (vType === 'overnight2d') {
                 baseVma = 28;
-                reason = '2-tägige Reise mit Übernachtung (2×14,00 €)';
+                reason = 'Nachtschicht mit Übernachtung (2×14,00 €)';
             } else if (vType === 'anabreise') {
                 baseVma = 14;
                 reason = 'An-/Abreisetag mit Übernachtung (14,00 €)';
@@ -21768,7 +21810,7 @@ out center tags;`;
                     reason = `Auto: Mehrtägig (${daySpan + 1} Tage / ${fmtNum(absenceH)} h)`;
                 } else if (daySpan >= 1 && (chain.noteHint || hasB)) {
                     baseVma = 28;
-                    reason = 'Auto: 2-tägig mit Übernachtung (2×14,00 €)';
+                    reason = 'Auto: Nachtschicht mit Übernachtung (2×14,00 €)';
                 } else if (chain.hasPrevOvernight && chain.hasNextOvernight) {
                     baseVma = 28;
                     reason = 'Auto: Zwischentag auswärts (28,00 €)';
@@ -21810,6 +21852,14 @@ out center tags;`;
                     badgeHtml: '<span class="px-1.5 py-0.5 ml-1.5 rounded bg-amber-950/85 border border-amber-400/45 text-amber-200 text-[10px] font-bold">⏳ Geplant</span>',
                     calColor: 'bg-amber-900/75 border-amber-400/45 text-amber-100',
                     shortMark: ''
+                };
+            }
+            if (s.status === 'ausfall') {
+                return {
+                    state: 'submitted',
+                    badgeHtml: '<span class="px-1.5 py-0.5 ml-1.5 rounded bg-orange-950/90 border border-orange-400/55 text-orange-200 text-[10px] font-extrabold">⚡ Ausfall (bezahlt)</span>',
+                    calColor: 'bg-orange-900/80 border-orange-400/55 text-orange-100',
+                    shortMark: '⚡'
                 };
             }
             const hasCore = Boolean(s.date && s.start && s.end && s.customer && calcHours(s) > 0);
@@ -21888,9 +21938,11 @@ out center tags;`;
             const absenceH = calcRawAbsenceHours(s);
             const totalH = calcHours(s);
             const rawGuestH = (Number(s.guestMin) || 0) / 60;
+            const isAusfall = s.status === 'ausfall';
             const workH = Math.max(0, totalH - rawGuestH);
-            const minApplied = workH > 0 && workH < (r.minHours || 8);
-            const billedWorkH = workH > 0 ? Math.max(workH, r.minHours || 8) : 0;
+            const minHrs = r.minHours || 8;
+            const minApplied = (isAusfall && workH < minHrs) || (workH > 0 && workH < minHrs);
+            const billedWorkH = isAusfall ? Math.max(workH, minHrs) : (workH > 0 ? Math.max(workH, minHrs) : 0);
             const freeGuestH = (r.guestFreeMin || 0) / 60;
             const billedGuestH = Math.max(0, rawGuestH - freeGuestH);
             const adHocPct = getEffectiveAdHocPct(s);
@@ -22180,14 +22232,32 @@ out center tags;`;
             const calShifts = getCalendarVisibleShifts();
             const empFilter = isChefRole() ? document.getElementById('employee-filter-select').value : (currentUser ? currentUser.id : 'emp_dario');
             const todayStr = todayIso();
+            function getIsoWeekNumber(dt) {
+                const tmp = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+                const dayNum = tmp.getUTCDay() || 7;
+                tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+                const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+                return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+            }
             const first = new Date(currentViewYear, currentViewMonth, 1);
             const off = (first.getDay() + 6) % 7;
             const days = new Date(currentViewYear, currentViewMonth + 1, 0).getDate();
+            const trailing = (7 - ((off + days) % 7)) % 7;
+            const totalCells = off + days + trailing;
+            const startGridDate = new Date(currentViewYear, currentViewMonth, 1 - off);
             let g = '';
-            for (let i = 0; i < off; i++) g += '<div class="cal-cell rounded-xl bg-[#040a16]/40"></div>';
-            for (let d = 1; d <= days; d++) {
-                const iso = `${currentViewYear}-${String(currentViewMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-                const wd = (off + d - 1) % 7;
+            for (let cellIdx = 0; cellIdx < totalCells; cellIdx++) {
+                const curDt = new Date(startGridDate.getFullYear(), startGridDate.getMonth(), startGridDate.getDate() + cellIdx);
+                const cy = curDt.getFullYear();
+                const cm = curDt.getMonth();
+                const d = curDt.getDate();
+                const wd = cellIdx % 7;
+                const isOutsideMonth = (cm !== currentViewMonth || cy !== currentViewYear);
+                if (wd === 0) {
+                    const kw = getIsoWeekNumber(curDt);
+                    g += `<div class="rounded-lg bg-[#040c1b]/75 border border-sky-400/10 flex items-center justify-center text-[10px] font-mono font-bold text-sky-400/75" title="Kalenderwoche ${kw}">${String(kw).padStart(2, '0')}</div>`;
+                }
+                const iso = `${cy}-${String(cm+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
                 const isWeekend = wd === 5 || wd === 6;
                 const isToday = iso === todayStr;
                 const ds = calShifts.filter(x => shiftCoversDate(x, iso));
@@ -22196,10 +22266,12 @@ out center tags;`;
                 const hasApprovedVac = dv.some(v => v.status === 'genehmigt');
                 const hasPendingVac = !hasApprovedVac && dv.some(v => v.status === 'beantragt');
 
-                let cellBg = isWeekend ? 'bg-[#07142b]/85 border-sky-400/15' : 'bg-[#051024]/80 border-sky-400/15';
-                if (hasApprovedVac) cellBg = 'bg-emerald-950/65 border-emerald-400/45';
-                else if (hasPendingVac) cellBg = 'bg-amber-950/50 border-amber-400/40';
-                if (isToday) cellBg += ' ring-2 ring-sky-400';
+                let cellBg = isOutsideMonth
+                    ? (isWeekend ? 'bg-[#040a16]/45 border-sky-400/10 opacity-50' : 'bg-[#040a16]/35 border-sky-400/10 opacity-50')
+                    : (isWeekend ? 'bg-[#07142b]/85 border-sky-400/15' : 'bg-[#051024]/80 border-sky-400/15');
+                if (hasApprovedVac) cellBg = (isOutsideMonth ? 'bg-emerald-950/35 border-emerald-400/25 opacity-60' : 'bg-emerald-950/65 border-emerald-400/45');
+                else if (hasPendingVac) cellBg = (isOutsideMonth ? 'bg-amber-950/30 border-amber-400/25 opacity-60' : 'bg-amber-950/50 border-amber-400/40');
+                if (isToday) cellBg += ' ring-2 ring-sky-400 opacity-100';
 
                 const pills = ds.slice(0, 3).map(x => {
                     const sm = getShiftStatusMeta(x);
@@ -22242,7 +22314,7 @@ out center tags;`;
 
                 g += `<div onclick="openNewShiftModal('${iso}')" role="button" tabindex="0" class="cal-cell cursor-pointer rounded-xl p-1.5 border ${cellBg} text-left flex flex-col justify-between gap-1 overflow-hidden">
                     <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-mono font-bold ${isToday ? 'text-sky-300' : (isWeekend ? 'text-slate-400' : 'text-slate-200')}">${d}</span>
+                        <span class="text-[11px] font-mono font-bold ${isToday ? 'text-sky-300' : (isOutsideMonth ? 'text-slate-500' : (isWeekend ? 'text-slate-400' : 'text-slate-200'))}">${d}${isOutsideMonth && d === 1 ? '.' + (cm + 1) + '.' : ''}</span>
                         ${dayHrsLabel}
                     </div>
                     <div class="space-y-0.5 min-w-0">${vacBadge}${pills}</div>
@@ -22287,13 +22359,18 @@ out center tags;`;
                             <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                                 <strong class="font-mono text-white">${dateTxt}</strong>
                                 <span class="font-mono text-sky-300">${escapeHtml(s.start)}–${escapeHtml(s.end)}</span>
-                                ${multi ? `<span class="px-1.5 py-0.5 rounded bg-sky-950/90 border border-sky-400/35 text-sky-200 text-[10px] font-bold">🌙 ${getShiftDaySpan(s)+1}-tägig</span>` : ''}
+                                ${multi ? `<span class="px-1.5 py-0.5 rounded bg-sky-950/90 border border-sky-400/35 text-sky-200 text-[10px] font-bold">🌙 ${getShiftDaySpan(s) === 1 ? 'Nachtschicht' : ('Nachtschicht (' + (getShiftDaySpan(s)+1) + ' Tage)')}</span>` : ''}
                                 <span class="font-bold text-emerald-300">${escapeHtml(s.customer)}</span>
                                 ${sm.badgeHtml}
                                 ${isChefRole() ? `<span class="text-slate-400 text-[11px]">· ${escapeHtml(empName)}</span>` : ''}
                             </div>
                             ${metaPills ? `<div class="flex flex-wrap items-center gap-1.5">${metaPills.replace(/ml-1\.5/g, '')}</div>` : ''}
                             ${s.fromStation || s.toStation ? `<div class="text-[10px] text-sky-300/80 truncate">📍 ${escapeHtml(s.fromStation || '?')} → ${escapeHtml(s.toStation || '?')}${s.train ? ` · Zug ${escapeHtml(s.train)}` : ''}</div>` : ''}
+                            ${(Array.isArray(s.activities) && s.activities.length) ? `<div class="flex flex-wrap items-center gap-1 pt-1">${s.activities.map(a => {
+                                const t = (a.start || a.end) ? `${escapeHtml(a.start || '')}${a.end ? '–' + escapeHtml(a.end) : ''} ` : '';
+                                const c = a.type === 'gastfahrt' ? 'bg-amber-950/75 border-amber-400/35 text-amber-100' : (a.type === 'pause' ? 'bg-emerald-950/70 border-emerald-400/30 text-emerald-100' : (a.type === 'unbezahlt' ? 'bg-rose-950/70 border-rose-400/35 text-rose-100' : 'bg-sky-950/80 border-sky-400/30 text-sky-100'));
+                                return `<span class="px-1.5 py-0.5 rounded border text-[10px] font-mono ${c}">${t}<strong>${escapeHtml(a.label || a.type || 'Dienst')}</strong></span>`;
+                            }).join('<span class="text-sky-400/60 text-[10px]">→</span>')}</div>` : ''}
                             ${s.notes ? `<div class="text-[11px] text-sky-200/70 truncate">${escapeHtml(s.notes)}</div>` : ''}
                         </div>
                         <div class="font-mono font-bold text-emerald-300 shrink-0 pt-0.5">${fmtNum(calcHours(s))} h ✏️</div>
@@ -22331,6 +22408,10 @@ out center tags;`;
         function openNewShiftModal(iso) {
             document.getElementById('edit-modal-title').textContent = 'Neue Schicht erfassen';
             document.getElementById('shift-edit-id').value = '';
+            editingShiftActivities = [];
+            renderShiftModalActivities();
+            const liveBtnN = document.getElementById('btn-shift-start-live-modal');
+            if (liveBtnN) liveBtnN.classList.add('hidden');
             document.getElementById('shift-employee-select').value = getTargetEmployeeForNewShift();
             const startIsoVal = iso || todayIso();
             document.getElementById('shift-date').value = startIsoVal;
@@ -22364,6 +22445,576 @@ out center tags;`;
             const psb = document.getElementById('shift-passed-stations-box'); if (psb) psb.classList.add('hidden');
             document.getElementById('shift-edit-modal').classList.remove('hidden');
         }
+        let editingShiftActivities = [];
+        let expandedShiftActivityIdx = -1;
+
+        function getAvailableShiftActivityOptions() {
+            const empId = (currentUser && currentUser.role === 'chef')
+                ? ((document.getElementById('shift-employee-select') && document.getElementById('shift-employee-select').value) || 'emp_dario')
+                : (currentUser ? currentUser.id : 'emp_dario');
+            const custom = (typeof getActivityTypesForEmployee === 'function')
+                ? getActivityTypesForEmployee(empId)
+                : normalizeActivityTypes(appState.activityTypes);
+            const list = custom.map(a => ({ type: a.billingType || 'dienst', label: a.label, icon: a.icon || '🚆' }));
+            if (!list.length) {
+                return [
+                    { type: 'dienst', label: 'Zugfahrt', icon: '🚆' },
+                    { type: 'gastfahrt', label: 'Gastfahrt', icon: '🚕' },
+                    { type: 'pause', label: 'Pause (bezahlt)', icon: '☕' },
+                    { type: 'unbezahlt', label: 'Tätigkeitsunterbrechung', icon: '⏸️' }
+                ];
+            }
+            return list;
+        }
+
+        function normalizeShiftActivityItem(a) {
+            if (!a || typeof a !== 'object') return { type: 'dienst', label: 'Zugfahrt', start: '', end: '', startLoc: '', endLoc: '' };
+            return {
+                type: ['dienst', 'gastfahrt', 'pause', 'unbezahlt'].includes(a.type) ? a.type : 'dienst',
+                label: String(a.label || 'Zugfahrt').trim(),
+                start: String(a.start || '').slice(0, 5),
+                end: String(a.end || '').slice(0, 5),
+                startLoc: String(a.startLoc || '').trim(),
+                endLoc: String(a.endLoc || '').trim()
+            };
+        }
+
+        function getShiftActivityDurationMin(startHM, endHM) {
+            if (!startHM || !endHM) return 0;
+            let diff = timeToMin(endHM) - timeToMin(startHM);
+            if (diff < 0) diff += 1440;
+            return (diff > 0 && diff <= 1440) ? diff : 0;
+        }
+
+        function fmtShiftActDur(mins) {
+            if (!mins || mins <= 0) return '';
+            const h = Math.floor(mins / 60);
+            const m = Math.round(mins % 60);
+            return h > 0 ? `${h}h${m > 0 ? ' ' + String(m).padStart(2, '0') + 'm' : ''}` : `${m}m`;
+        }
+
+        function getShiftTimelineRelMin(hm, shiftStartHM) {
+            if (!hm) return 99999;
+            const base = shiftStartHM ? timeToMin(shiftStartHM) : 0;
+            let m = timeToMin(hm) - base;
+            if (m < -180) m += 1440;
+            return m;
+        }
+
+        function detectShiftActivityGaps() {
+            const shiftStart = (document.getElementById('shift-start') && document.getElementById('shift-start').value) || '';
+            const shiftEnd = (document.getElementById('shift-end') && document.getElementById('shift-end').value) || '';
+            const gaps = [];
+            if (!editingShiftActivities.length) {
+                if (shiftStart && shiftEnd) {
+                    gaps.push({ afterIdx: -1, start: shiftStart, end: shiftEnd, mins: getShiftActivityDurationMin(shiftStart, shiftEnd) });
+                }
+                return gaps;
+            }
+            const first = editingShiftActivities[0];
+            if (shiftStart && first.start && shiftStart !== first.start) {
+                const rStart = 0;
+                const rFirst = getShiftTimelineRelMin(first.start, shiftStart);
+                const dm = rFirst - rStart;
+                if (dm >= 5 && dm < 900) gaps.push({ afterIdx: -1, start: shiftStart, end: first.start, mins: dm });
+            }
+            for (let i = 0; i < editingShiftActivities.length - 1; i++) {
+                const cur = editingShiftActivities[i];
+                const nxt = editingShiftActivities[i + 1];
+                if (cur.end && nxt.start && cur.end !== nxt.start) {
+                    const rCurStart = getShiftTimelineRelMin(cur.start, shiftStart);
+                    let rCurEnd = getShiftTimelineRelMin(cur.end, shiftStart);
+                    if (cur.start && rCurEnd < rCurStart) rCurEnd += 1440;
+                    const rNxtStart = getShiftTimelineRelMin(nxt.start, shiftStart);
+                    const dm = rNxtStart - rCurEnd;
+                    if (dm >= 5 && dm < 900) gaps.push({ afterIdx: i, start: cur.end, end: nxt.start, mins: dm });
+                }
+            }
+            const last = editingShiftActivities[editingShiftActivities.length - 1];
+            if (last.end && shiftEnd && last.end !== shiftEnd) {
+                const rLastStart = getShiftTimelineRelMin(last.start, shiftStart);
+                let rLastEnd = getShiftTimelineRelMin(last.end, shiftStart);
+                if (last.start && rLastEnd < rLastStart) rLastEnd += 1440;
+                let rShiftEnd = getShiftTimelineRelMin(shiftEnd, shiftStart);
+                if (rShiftEnd <= 0) rShiftEnd += 1440;
+                const dm = rShiftEnd - rLastEnd;
+                if (dm >= 5 && dm < 900) gaps.push({ afterIdx: editingShiftActivities.length - 1, start: last.end, end: shiftEnd, mins: dm });
+            }
+            return gaps;
+        }
+
+        function toggleShiftActivityExpand(idx) {
+            expandedShiftActivityIdx = (expandedShiftActivityIdx === idx) ? -1 : idx;
+            renderShiftModalActivities();
+            if (expandedShiftActivityIdx >= 0) {
+                setTimeout(() => {
+                    const el = document.getElementById('shift-act-edit-open');
+                    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                }, 30);
+            }
+        }
+
+        function fillShiftActivityGapManual(afterIdx, startHM, endHM) {
+            const prev = afterIdx >= 0 ? editingShiftActivities[afterIdx] : null;
+            const nxt = (afterIdx + 1 < editingShiftActivities.length) ? editingShiftActivities[afterIdx + 1] : null;
+            const newItem = normalizeShiftActivityItem({
+                type: 'dienst',
+                label: (afterIdx === -1 ? 'V1 Vorbereitung' : (!nxt ? 'A1 Abschluss' : 'Übergang')),
+                start: startHM,
+                end: endHM,
+                startLoc: prev ? (prev.endLoc || prev.startLoc || '') : ((document.getElementById('shift-from') && document.getElementById('shift-from').value.trim()) || ''),
+                endLoc: nxt ? (nxt.startLoc || '') : ((document.getElementById('shift-to') && document.getElementById('shift-to').value.trim()) || '')
+            });
+            const insertAt = afterIdx + 1;
+            editingShiftActivities.splice(insertAt, 0, newItem);
+            expandedShiftActivityIdx = insertAt;
+            recalcGuestAndUnpaidFromActivities();
+            renderShiftModalActivities();
+        }
+
+        function sortShiftActivitiesChronologically() {
+            const shiftStart = (document.getElementById('shift-start') && document.getElementById('shift-start').value) || '';
+            const expandedRef = (expandedShiftActivityIdx >= 0 && editingShiftActivities[expandedShiftActivityIdx])
+                ? editingShiftActivities[expandedShiftActivityIdx] : null;
+            editingShiftActivities.sort((a, b) => {
+                const ra = getShiftTimelineRelMin(a.start || a.end, shiftStart);
+                const rb = getShiftTimelineRelMin(b.start || b.end, shiftStart);
+                return ra - rb;
+            });
+            if (expandedRef) expandedShiftActivityIdx = editingShiftActivities.indexOf(expandedRef);
+        }
+
+        function renderShiftModalActivities() {
+            const box = document.getElementById('shift-activities-editor');
+            const empty = document.getElementById('shift-activities-empty');
+            const gapBadge = document.getElementById('shift-activities-gap-badge');
+            const cntBadge = document.getElementById('shift-activities-count-badge');
+            const spanBadge = document.getElementById('shift-activities-span-badge');
+            if (!box) return;
+
+            const shiftDate = (document.getElementById('shift-date') && document.getElementById('shift-date').value) || '';
+            const shiftEndDate = (document.getElementById('shift-end-date') && document.getElementById('shift-end-date').value) || '';
+            const shiftStart = (document.getElementById('shift-start') && document.getElementById('shift-start').value) || '';
+            const shiftEnd = (document.getElementById('shift-end') && document.getElementById('shift-end').value) || '';
+            const isOvernight = Boolean((shiftEndDate && shiftDate && shiftEndDate > shiftDate) || (shiftStart && shiftEnd && timeToMin(shiftEnd) < timeToMin(shiftStart)));
+            const nextDayIso = shiftDate ? addDaysIso(shiftDate, 1) : '';
+            const nextDayLabel = nextDayIso ? fmtDateDE(nextDayIso).slice(0, 6) : 'Folgetag';
+
+            if (spanBadge) {
+                if (shiftStart && shiftEnd) {
+                    const totDur = fmtShiftActDur(getShiftActivityDurationMin(shiftStart, shiftEnd));
+                    spanBadge.textContent = `${isOvernight ? '🌙 ' : ''}${shiftStart}–${shiftEnd}${totDur ? ' · ' + totDur : ''}`;
+                    spanBadge.classList.remove('hidden');
+                } else {
+                    spanBadge.classList.add('hidden');
+                }
+            }
+
+            if (editingShiftActivities.length > 1) sortShiftActivitiesChronologically();
+            const gaps = detectShiftActivityGaps();
+
+            if (cntBadge) {
+                if (editingShiftActivities.length) {
+                    cntBadge.textContent = `${editingShiftActivities.length}×`;
+                    cntBadge.classList.remove('hidden');
+                } else {
+                    cntBadge.classList.add('hidden');
+                }
+            }
+            if (gapBadge) {
+                if (editingShiftActivities.length && gaps.length) {
+                    gapBadge.textContent = `${gaps.length} Übergang${gaps.length > 1 ? 'e' : ''}`.replace('Übergange', 'Übergänge');
+                    gapBadge.classList.remove('hidden');
+                } else {
+                    gapBadge.classList.add('hidden');
+                }
+            }
+
+            const renderTimelineGapRow = gp => {
+                if (!gp) return '';
+                return `<div class="grid grid-cols-[4.5rem_1fr] gap-2 items-stretch">
+                    <div class="flex flex-col items-end justify-center pr-2.5 border-r-2 border-dashed border-amber-400/50 text-[10px] font-mono text-amber-300/90 leading-tight py-1">
+                        <span>${escapeHtml(gp.start)}</span>
+                        <span class="opacity-70">${escapeHtml(gp.end)}</span>
+                    </div>
+                    <div class="px-2.5 py-1.5 rounded-xl border border-dashed border-amber-400/50 bg-amber-950/25 flex flex-wrap items-center justify-between gap-1.5">
+                        <span class="text-[11px] font-bold text-amber-200">🔄 Übergang · ${fmtShiftActDur(gp.mins)}</span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="fillShiftActivityGapManual(${gp.afterIdx}, '${escapeHtml(gp.start)}', '${escapeHtml(gp.end)}')" class="px-2 py-0.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-[10px] font-extrabold">+ Ergänzen</button>
+                            <button type="button" onclick="fillShiftActivitiesGapsWithAi()" class="px-2 py-0.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-[10px] font-extrabold">🤖 KI</button>
+                        </div>
+                    </div>
+                </div>`;
+            };
+
+            if (!editingShiftActivities.length) {
+                if (shiftStart && shiftEnd && gaps.length) {
+                    box.innerHTML = renderTimelineGapRow(gaps[0]);
+                    if (empty) empty.classList.add('hidden');
+                } else {
+                    box.innerHTML = '';
+                    if (empty) empty.classList.remove('hidden');
+                }
+                return;
+            }
+            if (empty) empty.classList.add('hidden');
+
+            const opts = getAvailableShiftActivityOptions();
+            const typeMeta = {
+                dienst: { icon: '🚆', dot: 'bg-sky-400', line: 'border-sky-400/50', border: 'border-sky-400/35 bg-sky-950/35', tag: 'Dienst' },
+                gastfahrt: { icon: '🚕', dot: 'bg-amber-400', line: 'border-amber-400/50', border: 'border-amber-400/40 bg-amber-950/30', tag: 'Gastfahrt' },
+                pause: { icon: '☕', dot: 'bg-emerald-400', line: 'border-emerald-400/50', border: 'border-emerald-400/35 bg-emerald-950/25', tag: 'Pause' },
+                unbezahlt: { icon: '⏸️', dot: 'bg-rose-400', line: 'border-rose-400/50', border: 'border-rose-400/35 bg-rose-950/25', tag: 'Unbez.' }
+            };
+            const gapByAfterIdx = {};
+            gaps.forEach(gp => { gapByAfterIdx[gp.afterIdx] = gp; });
+
+            const baseMin = shiftStart ? timeToMin(shiftStart) : 0;
+            const midnightRel = 1440 - baseMin;
+            let dayDividerShown = false;
+
+            let out = renderTimelineGapRow(gapByAfterIdx[-1]);
+            editingShiftActivities.forEach((a, idx) => {
+                const tm = typeMeta[a.type] || typeMeta.dienst;
+                const dur = fmtShiftActDur(getShiftActivityDurationMin(a.start, a.end));
+                const isOpen = (expandedShiftActivityIdx === idx);
+                const locTxt = (a.startLoc || a.endLoc) ? `${escapeHtml(a.startLoc || '?')} → ${escapeHtml(a.endLoc || '?')}` : '';
+
+                const rStart = getShiftTimelineRelMin(a.start || a.end, shiftStart);
+                const crossesMidnightSelf = Boolean(a.start && a.end && timeToMin(a.end) < timeToMin(a.start));
+                if (isOvernight && !dayDividerShown && rStart < 99999 && rStart >= midnightRel) {
+                    dayDividerShown = true;
+                    out += `<div class="flex items-center gap-2 py-1 px-1 text-[10px] font-bold text-indigo-300">
+                        <span class="h-px flex-1 bg-indigo-400/35"></span>
+                        <span>🌙 Tageswechsel · ${escapeHtml(nextDayLabel)} (00:00)</span>
+                        <span class="h-px flex-1 bg-indigo-400/35"></span>
+                    </div>`;
+                }
+
+                if (!isOpen) {
+                    out += `<div class="grid grid-cols-[4.5rem_1fr] gap-2 items-stretch">
+                        <div class="relative flex flex-col items-end justify-center pr-2.5 border-r-2 ${tm.line} font-mono leading-tight py-1">
+                            <span class="text-[11px] font-extrabold text-sky-200">${escapeHtml(a.start || '--:--')}</span>
+                            <span class="text-[10px] text-sky-300/65">${escapeHtml(a.end || '--:--')}${crossesMidnightSelf ? ' <span class="text-indigo-300 font-bold">+1T</span>' : ''}</span>
+                            <span class="w-2.5 h-2.5 rounded-full ${tm.dot} absolute -right-[6px] top-1/2 -translate-y-1/2 ring-2 ring-[#040d1f]"></span>
+                        </div>
+                        <button type="button" onclick="toggleShiftActivityExpand(${idx})" class="w-full text-left px-3 py-2 rounded-xl border ${tm.border} hover:border-sky-300/75 transition flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-xs font-extrabold text-white truncate">${tm.icon} ${escapeHtml(a.label || tm.tag)}</div>
+                                ${locTxt ? `<div class="text-[10px] font-mono text-sky-200/80 truncate mt-0.5">📍 ${locTxt}</div>` : ''}
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${dur ? `<span class="px-1.5 py-0.5 rounded bg-slate-900/95 border border-sky-400/20 text-[10px] font-mono text-sky-200 font-bold">${dur}</span>` : ''}
+                                <span class="text-[10px] text-sky-300/80">✏️</span>
+                            </div>
+                        </button>
+                    </div>`;
+                } else {
+                    const selOpts = [
+                        { t: 'dienst', l: '🚆 Dienst / Zugfahrt' },
+                        { t: 'gastfahrt', l: '🚕 Gastfahrt' },
+                        { t: 'pause', l: '☕ Pause (bezahlt)' },
+                        { t: 'unbezahlt', l: '⏸️ Unterbrechung (unbez.)' }
+                    ].map(o => `<option value="${o.t}" ${a.type === o.t ? 'selected' : ''}>${o.l}</option>`).join('');
+                    const presetChips = opts.slice(0, 5).map(p =>
+                        `<button type="button" onclick="applyShiftActPreset(${idx}, '${escapeHtml(p.type)}', '${escapeHtml(p.label)}')" class="px-1.5 py-0.5 rounded bg-slate-900/90 hover:bg-slate-800 border border-sky-400/20 text-[9px] text-sky-200 font-bold">${p.icon} ${escapeHtml(p.label)}</button>`
+                    ).join('');
+                    out += `<div id="shift-act-edit-open" class="p-2.5 rounded-xl border border-sky-300/70 bg-[#07152e] space-y-2 shadow-lg">
+                        <div class="flex items-center justify-between gap-2 text-[10px]">
+                            <span class="font-extrabold text-sky-200">${tm.icon} Aktivität bearbeiten</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="moveShiftActivityRow(${idx},-1)" title="Nach oben" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-200 font-bold">↑</button>
+                                <button type="button" onclick="moveShiftActivityRow(${idx},1)" title="Nach unten" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-200 font-bold">↓</button>
+                                <button type="button" onclick="toggleShiftActivityExpand(${idx})" class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold">✓ Fertig</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-12 gap-1.5 items-center">
+                            <input type="time" value="${escapeHtml(a.start)}" onchange="updateShiftActField(${idx},'start',this.value)" title="Von" class="pro-input col-span-3 px-2 py-1 rounded-lg text-[11px] font-mono font-bold">
+                            <input type="time" value="${escapeHtml(a.end)}" onchange="updateShiftActField(${idx},'end',this.value)" title="Bis" class="pro-input col-span-3 px-2 py-1 rounded-lg text-[11px] font-mono font-bold">
+                            <select onchange="updateShiftActField(${idx},'type',this.value)" class="pro-input col-span-5 px-1.5 py-1 rounded-lg text-[10px] font-bold">${selOpts}</select>
+                            <button type="button" onclick="removeShiftModalActivityRow(${idx})" title="Entfernen" class="col-span-1 py-1 rounded-lg bg-slate-800/90 hover:bg-red-900 text-red-200 text-[10px] font-bold">✕</button>
+                        </div>
+                        <div class="grid grid-cols-12 gap-1.5">
+                            <input type="text" value="${escapeHtml(a.label)}" oninput="updateShiftActField(${idx},'label',this.value,true)" placeholder="z. B. V1, Zug 48210, A1..." class="pro-input col-span-6 px-2 py-1 rounded-lg text-[11px]">
+                            <input type="text" list="ds100-datalist" value="${escapeHtml(a.startLoc)}" oninput="updateShiftActField(${idx},'startLoc',this.value,true)" placeholder="Von (Ril 100)" class="pro-input col-span-3 px-2 py-1 rounded-lg text-[10px]">
+                            <input type="text" list="ds100-datalist" value="${escapeHtml(a.endLoc)}" oninput="updateShiftActField(${idx},'endLoc',this.value,true)" placeholder="Nach (Ril 100)" class="pro-input col-span-3 px-2 py-1 rounded-lg text-[10px]">
+                        </div>
+                        <div class="flex flex-wrap gap-1">${presetChips}</div>
+                    </div>`;
+                }
+                if (crossesMidnightSelf) dayDividerShown = true;
+                out += renderTimelineGapRow(gapByAfterIdx[idx]);
+            });
+            box.innerHTML = out;
+        }
+
+        function quickAddShiftActivityStep(type, label, defaultDurMin) {
+            const last = editingShiftActivities[editingShiftActivities.length - 1];
+            const shiftStart = (document.getElementById('shift-start') && document.getElementById('shift-start').value) || '';
+            const shiftEnd = (document.getElementById('shift-end') && document.getElementById('shift-end').value) || '';
+            const shiftFrom = (document.getElementById('shift-from') && document.getElementById('shift-from').value.trim()) || '';
+            const shiftTo = (document.getElementById('shift-to') && document.getElementById('shift-to').value.trim()) || '';
+            const train = (document.getElementById('shift-train') && document.getElementById('shift-train').value.trim()) || '';
+            const toHM = m => `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, '0')}:${String(Math.floor(((m % 60) + 60) % 60)).padStart(2, '0')}`;
+
+            let start = last ? (last.end || last.start || shiftStart) : shiftStart;
+            let end = '';
+            if (label === 'A1 Abschluss' && shiftEnd) {
+                end = shiftEnd;
+                if (!start || (defaultDurMin > 0 && getShiftActivityDurationMin(start, shiftEnd) > defaultDurMin)) {
+                    start = toHM(timeToMin(shiftEnd) - (defaultDurMin || 30));
+                }
+            } else if (start && defaultDurMin > 0) {
+                end = toHM(timeToMin(start) + defaultDurMin);
+            } else if (!last && shiftEnd) {
+                end = shiftEnd;
+            }
+            const finalLabel = (label === 'Zugfahrt' && train) ? `Zug ${train}` : label;
+            const startLoc = last ? (last.endLoc || last.startLoc || shiftFrom) : shiftFrom;
+            const endLoc = (label === 'A1 Abschluss') ? shiftTo : (label === 'V1 Vorbereitung' ? startLoc : '');
+            editingShiftActivities.push(normalizeShiftActivityItem({ type, label: finalLabel, start, end, startLoc, endLoc }));
+            expandedShiftActivityIdx = -1;
+            recalcGuestAndUnpaidFromActivities();
+            renderShiftModalActivities();
+        }
+
+        function moveShiftActivityRow(idx, dir) {
+            const target = idx + dir;
+            if (target < 0 || target >= editingShiftActivities.length) return;
+            const tmp = editingShiftActivities[idx];
+            editingShiftActivities[idx] = editingShiftActivities[target];
+            editingShiftActivities[target] = tmp;
+            if (expandedShiftActivityIdx === idx) expandedShiftActivityIdx = target;
+            else if (expandedShiftActivityIdx === target) expandedShiftActivityIdx = idx;
+            renderShiftModalActivities();
+        }
+
+                function addShiftModalActivityRow() {
+            const last = editingShiftActivities[editingShiftActivities.length - 1];
+            const shiftStart = (document.getElementById('shift-start') && document.getElementById('shift-start').value) || '';
+            const shiftEnd = (document.getElementById('shift-end') && document.getElementById('shift-end').value) || '';
+            const shiftFrom = (document.getElementById('shift-from') && document.getElementById('shift-from').value.trim()) || '';
+            const shiftTo = (document.getElementById('shift-to') && document.getElementById('shift-to').value.trim()) || '';
+            const start = last ? (last.end || last.start || shiftStart) : shiftStart;
+            const startLoc = last ? (last.endLoc || last.startLoc || shiftFrom) : shiftFrom;
+            editingShiftActivities.push(normalizeShiftActivityItem({
+                type: 'dienst',
+                label: !editingShiftActivities.length ? 'V1 Vorbereitung' : 'Zugfahrt',
+                start,
+                end: last ? '' : shiftEnd,
+                startLoc,
+                endLoc: last ? '' : shiftTo
+            }));
+            expandedShiftActivityIdx = editingShiftActivities.length - 1;
+            renderShiftModalActivities();
+        }
+
+        function updateShiftActField(idx, field, val, skipRender) {
+            if (!editingShiftActivities[idx]) return;
+            editingShiftActivities[idx][field] = String(val || '');
+            recalcGuestAndUnpaidFromActivities();
+            if (!skipRender) renderShiftModalActivities();
+        }
+
+        function applyShiftActPreset(idx, type, label) {
+            if (!editingShiftActivities[idx]) return;
+            editingShiftActivities[idx].type = type;
+            editingShiftActivities[idx].label = label;
+            recalcGuestAndUnpaidFromActivities();
+            renderShiftModalActivities();
+        }
+
+        function removeShiftModalActivityRow(idx) {
+            editingShiftActivities.splice(idx, 1);
+            if (expandedShiftActivityIdx === idx) expandedShiftActivityIdx = -1;
+            else if (expandedShiftActivityIdx > idx) expandedShiftActivityIdx--;
+            recalcGuestAndUnpaidFromActivities();
+            renderShiftModalActivities();
+        }
+
+        function autoFillShiftActivityTimes() {
+            const shiftStart = (document.getElementById('shift-start') && document.getElementById('shift-start').value) || '';
+            const shiftEnd = (document.getElementById('shift-end') && document.getElementById('shift-end').value) || '';
+            if (!editingShiftActivities.length) return;
+            for (let i = 0; i < editingShiftActivities.length; i++) {
+                const cur = editingShiftActivities[i];
+                if (!cur.start) cur.start = (i === 0 ? shiftStart : (editingShiftActivities[i - 1].end || shiftStart));
+                if (!cur.end) {
+                    const nxt = editingShiftActivities[i + 1];
+                    cur.end = (nxt && nxt.start) ? nxt.start : shiftEnd;
+                }
+            }
+            recalcGuestAndUnpaidFromActivities();
+            renderShiftModalActivities();
+            showToast('⚡ Zeiten lückenlos ergänzt!', 'success');
+        }
+
+        function buildOfflineFilledActivities() {
+            const shiftStart = (document.getElementById('shift-start') && document.getElementById('shift-start').value) || '';
+            const shiftEnd = (document.getElementById('shift-end') && document.getElementById('shift-end').value) || '';
+            const shiftFrom = (document.getElementById('shift-from') && document.getElementById('shift-from').value.trim()) || '';
+            const shiftTo = (document.getElementById('shift-to') && document.getElementById('shift-to').value.trim()) || '';
+            const customer = (document.getElementById('shift-customer') && document.getElementById('shift-customer').value) || '';
+            const train = (document.getElementById('shift-train') && document.getElementById('shift-train').value.trim()) || '';
+            if (!shiftStart || !shiftEnd) return [];
+
+            if (!editingShiftActivities.length) {
+                const totalMin = getShiftActivityDurationMin(shiftStart, shiftEnd);
+                const sMin = timeToMin(shiftStart);
+                const eMin = sMin + totalMin;
+                const toHM = m => `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, '0')}:${String(Math.floor(((m % 60) + 60) % 60)).padStart(2, '0')}`;
+                if (totalMin >= 150) {
+                    const vEnd = toHM(sMin + 30);
+                    const aStart = toHM(eMin - 30);
+                    return [
+                        normalizeShiftActivityItem({ type: 'dienst', label: 'V1 Vorbereitung', start: shiftStart, end: vEnd, startLoc: shiftFrom, endLoc: shiftFrom }),
+                        normalizeShiftActivityItem({ type: 'dienst', label: train ? `Zug ${train}` : `Zugfahrt (${customer})`, start: vEnd, end: aStart, startLoc: shiftFrom, endLoc: shiftTo }),
+                        normalizeShiftActivityItem({ type: 'dienst', label: 'A1 Abschluss', start: aStart, end: shiftEnd, startLoc: shiftTo, endLoc: shiftTo })
+                    ];
+                }
+                return [normalizeShiftActivityItem({ type: 'dienst', label: train ? `Zug ${train}` : `Zugfahrt (${customer})`, start: shiftStart, end: shiftEnd, startLoc: shiftFrom, endLoc: shiftTo })];
+            }
+
+            const gaps = detectShiftActivityGaps().slice().sort((a, b) => b.afterIdx - a.afterIdx);
+            const nextList = editingShiftActivities.map(normalizeShiftActivityItem);
+            gaps.forEach(gp => {
+                const prev = gp.afterIdx >= 0 ? nextList[gp.afterIdx] : null;
+                const nxt = (gp.afterIdx + 1 < nextList.length) ? nextList[gp.afterIdx + 1] : null;
+                const label = (gp.afterIdx === -1) ? 'V1 Vorbereitung' : (!nxt ? 'A1 Abschluss' : 'Übergang');
+                nextList.splice(gp.afterIdx + 1, 0, normalizeShiftActivityItem({
+                    type: 'dienst',
+                    label,
+                    start: gp.start,
+                    end: gp.end,
+                    startLoc: prev ? (prev.endLoc || prev.startLoc || '') : shiftFrom,
+                    endLoc: nxt ? (nxt.startLoc || '') : shiftTo
+                }));
+            });
+            return nextList;
+        }
+
+        async function fillShiftActivitiesGapsWithAi() {
+            const shiftStart = (document.getElementById('shift-start') && document.getElementById('shift-start').value) || '';
+            const shiftEnd = (document.getElementById('shift-end') && document.getElementById('shift-end').value) || '';
+            if (!shiftStart || !shiftEnd) {
+                showToast('Bitte zuerst Dienstbeginn und Dienstende eintragen.', 'error');
+                return;
+            }
+            const customer = (document.getElementById('shift-customer') && document.getElementById('shift-customer').value) || '';
+            const train = (document.getElementById('shift-train') && document.getElementById('shift-train').value.trim()) || '';
+            const shiftFrom = (document.getElementById('shift-from') && document.getElementById('shift-from').value.trim()) || '';
+            const shiftTo = (document.getElementById('shift-to') && document.getElementById('shift-to').value.trim()) || '';
+            const notes = (document.getElementById('shift-notes') && document.getElementById('shift-notes').value.trim()) || '';
+
+            if (!isGeminiAiConfigured() && !isChefRole() && navigator.onLine && typeof fetchSharedAiFromCloudForScan === 'function') {
+                await fetchSharedAiFromCloudForScan();
+            }
+
+            if (isGeminiAiConfigured() && navigator.onLine) {
+                const cfg = getEffectiveAiRuntimeConfig();
+                const apiKey = String(cfg.apiKey || '').trim();
+                const busyTok = startAiBusy('🤖 KI ergänzt Ablauf...', 'Prüft V1, Zugfahrten, Gastfahrten, Pausen & A1...');
+                try {
+                    const prompt = [
+                        'Du bist Disponent für Lokführer im deutschen Güterverkehr.',
+                        'Erstelle bzw. vervollständige einen lückenlosen, übersichtlichen Aktivitäten-Ablauf (von–bis) für diese Schicht.',
+                        `Kunde: ${customer} | Dienstzeit: ${shiftStart} bis ${shiftEnd} | Von: ${shiftFrom || '?'} | Bis: ${shiftTo || '?'} | Zugnr: ${train || '-'}`,
+                        notes ? `Notiz/Dienstplan-Hinweis: ${notes}` : '',
+                        editingShiftActivities.length ? `Bisherige Aktivitäten (unbedingt behalten; freie Zeiten zwischen zwei Aktivitäten immer als "Übergang" ergänzen): ${JSON.stringify(editingShiftActivities)}` : 'Noch keine Aktivitäten vorhanden – gliedere sinnvoll (z. B. V1 Vorbereitung 30 Min., Zugfahrt, ggf. Übergang, A1 Abschluss 30 Min.).',
+                        'Erlaubte type-Werte: dienst, gastfahrt, pause, unbezahlt',
+                        'Antworte AUSSCHLIESSLICH als JSON-Array:',
+                        '[{"type":"dienst","label":"V1 Vorbereitung","start":"HH:MM","end":"HH:MM","startLoc":"","endLoc":""}]'
+                    ].filter(Boolean).join('\n');
+                    let model = await resolveGeminiModel(apiKey, false);
+                    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.15, maxOutputTokens: 2048, responseMimeType: 'application/json' } })
+                    });
+                    if (resp.ok) {
+                        const j = await resp.json();
+                        const txt = (j && j.candidates && j.candidates[0] && j.candidates[0].content && Array.isArray(j.candidates[0].content.parts))
+                            ? j.candidates[0].content.parts.map(p => p.text || '').join('\n') : '';
+                        const parsed = parseJsonLooseFromAi(txt);
+                        if (Array.isArray(parsed) && parsed.length) {
+                            editingShiftActivities = parsed.map(normalizeShiftActivityItem).filter(a => a.start || a.end || a.label);
+                            expandedShiftActivityIdx = -1;
+                            recalcGuestAndUnpaidFromActivities();
+                            renderShiftModalActivities();
+                            showToast(`🤖 KI hat ${editingShiftActivities.length} Aktivitäten übersichtlich ergänzt!`, 'success');
+                            return;
+                        }
+                    }
+                } catch (e) {} finally {
+                    stopAiBusy(busyTok);
+                }
+            }
+
+            // Intelligenter Offline-Fallback (V1 -> Zugfahrt -> A1 bzw. Lücken schließen)
+            editingShiftActivities = buildOfflineFilledActivities();
+            expandedShiftActivityIdx = -1;
+            recalcGuestAndUnpaidFromActivities();
+            renderShiftModalActivities();
+            showToast(`⚡ Ablauf lückenlos ergänzt (${editingShiftActivities.length} Schritte – Offline-Logik)!`, 'success');
+        }
+
+        function recalcGuestAndUnpaidFromActivities() {
+            if (!editingShiftActivities.length) return;
+            let guestMin = 0, unpaidMin = 0;
+            editingShiftActivities.forEach(a => {
+                if (!a.start || !a.end) return;
+                const diff = getShiftActivityDurationMin(a.start, a.end);
+                if (!diff) return;
+                if (a.type === 'gastfahrt') guestMin += diff;
+                if (a.type === 'unbezahlt') unpaidMin += diff;
+            });
+            const gEl = document.getElementById('shift-guest-min');
+            const uEl = document.getElementById('shift-unpaid-min');
+            if (gEl && guestMin > 0) gEl.value = String(Math.round(guestMin));
+            if (uEl && unpaidMin > 0) uEl.value = String(Math.round(unpaidMin));
+        }
+
+        function startLiveFromEditingShift() {
+            const editId = (document.getElementById('shift-edit-id') && document.getElementById('shift-edit-id').value) || '';
+            const s = appState.shifts.find(x => x && x.id === editId);
+            if (!s) { showToast('Bitte die Schicht zuerst speichern.', 'error'); return; }
+            if (getActiveLiveShift()) {
+                showToast('⚠️ Es läuft bereits eine Live-Schicht – bitte zuerst beenden.', 'error');
+                return;
+            }
+            const startLoc = (appState.gpsEnabled && lastGpsFix && lastGpsFix.code !== 'GPS') ? lastGpsFix.shortLabel : (s.from || '');
+            lastTrackedStationLabel = startLoc;
+            gpsPrevAccurateFix = (appState.gpsEnabled && lastGpsFix && lastGpsFix.accuracy <= 180)
+                ? { lat: lastGpsFix.lat, lng: lastGpsFix.lng, accuracy: lastGpsFix.accuracy, ts: lastGpsFix.ts || Date.now() }
+                : null;
+            gpsCandidateStation = '';
+            gpsCandidateHits = 0;
+            gpsTrailStations = startLoc ? [startLoc] : [];
+            const plannedActs = (Array.isArray(s.activities) && s.activities.length)
+                ? s.activities.map(normalizeShiftActivityItem)
+                : [];
+            const ls = {
+                sourceShiftId: s.id,
+                employeeId: currentUser.id,
+                date: todayIso(),
+                startIso: new Date().toISOString(),
+                startHM: nowTimeHM(),
+                customer: s.customer || 'HHPI',
+                adHoc: Number(s.adHoc) || 0,
+                umlauf: s.umlauf || '',
+                train: s.train || '',
+                activities: [{ type: 'dienst', label: startLoc ? `Dienstbeginn (${startLoc})` : 'Dienstbeginn', start: nowTimeHM(), end: '', startLoc, endLoc: '' }],
+                plannedActivities: plannedActs,
+                passedStations: startLoc ? [{ time: nowTimeHM(), code: (lastGpsFix && lastGpsFix.code) || '', name: (lastGpsFix && lastGpsFix.name) || startLoc, label: startLoc, distKm: (lastGpsFix && lastGpsFix.distKm != null) ? Number(lastGpsFix.distKm.toFixed(2)) : 0, interpolated: false }] : []
+            };
+            setActiveLiveShift(ls);
+            closeShiftModal();
+            switchTab('shifts');
+            if (appState.gpsEnabled) { startGpsWatch(); if (!startLoc) refreshGpsOnce(false); }
+            syncLiveShiftUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`▶ Geplante Schicht (${s.customer} ${s.umlauf || s.train || ''}) live gestartet!`, 'success');
+        }
+
         function openEditShiftModal(id) {
             const s = appState.shifts.find(x => x.id === id); if (!s) return;
             if (!isChefRole() && (!currentUser || s.employeeId !== currentUser.id)) {
@@ -22378,6 +23029,11 @@ out center tags;`;
             document.getElementById('shift-date').value = sDate;
             const edEdit = document.getElementById('shift-end-date');
             if (edEdit) { edEdit.value = sEndDate; edEdit.dataset.manual = (s.endDate && s.endDate > sDate) ? '1' : ''; }
+            editingShiftActivities = Array.isArray(s.activities) ? s.activities.map(normalizeShiftActivityItem) : [];
+            expandedShiftActivityIdx = -1;
+            renderShiftModalActivities();
+            const liveBtnE = document.getElementById('btn-shift-start-live-modal');
+            if (liveBtnE) liveBtnE.classList.toggle('hidden', s.status === 'abgerechnet' || Boolean(getActiveLiveShift()));
             const subBan = document.getElementById('shift-submitted-banner');
             if (subBan) {
                 const smEdit = getShiftStatusMeta(s);
@@ -22482,6 +23138,7 @@ out center tags;`;
                     note: ((document.getElementById('shift-car-note') || {}).textContent || '').trim()
                 } : { used: false, from: '', to: '', km: 0, source: '', note: '' },
                 notes: document.getElementById('shift-notes').value.trim(),
+                activities: editingShiftActivities.map(normalizeShiftActivityItem).filter(a => a.start || a.end || a.label),
                 updatedAt: Date.now()
             };
             const commitManual = (finalPayload) => {
@@ -23367,10 +24024,15 @@ out center tags;`;
                 const empName = (EMPLOYEES[s.employeeId] && EMPLOYEES[s.employeeId].name) || '';
                 const trainUml = [s.umlauf ? `Uml: ${s.umlauf}` : '', s.train ? `Zug: ${s.train}` : ''].filter(Boolean).join(' / ') || '-';
                 const routeStr = (s.fromStation || s.toStation) ? `${s.fromStation || '?'} -> ${s.toStation || '?'}` : '-';
-                let detailStr = s.notes || '';
-                if (!detailStr && Array.isArray(s.activities) && s.activities.length) {
-                    detailStr = s.activities.map(a => `${a.start}-${a.end} ${a.label}`).join(' | ');
-                }
+                const includeActsInRbu = getLexwareConfig().rbuIncludeActivities !== false;
+                const actSummary = (includeActsInRbu && Array.isArray(s.activities) && s.activities.length)
+                    ? s.activities.map(a => {
+                        const tSpan = (a.start || a.end) ? `${a.start || ''}-${a.end || ''} ` : '';
+                        const loc = (a.startLoc || a.endLoc) ? ` (${a.startLoc || '?'}->${a.endLoc || '?'})` : '';
+                        return `${tSpan}${a.label || a.type || 'Dienst'}${loc}`.trim();
+                    }).join(' | ')
+                    : '';
+                let detailStr = [s.status === 'ausfall' ? 'Ausfallschicht (bezahlt)' : '', actSummary, s.notes || ''].filter(Boolean).join(' · ');
                 if (!detailStr) detailStr = 'Tf-Dienstleistung gemäß Auftrag';
 
                 doc.setFont('helvetica', 'normal'); doc.setFontSize(7.6);
@@ -23471,6 +24133,7 @@ out center tags;`;
             }
             if (typeof appState.lexwareConfig.attachRbuText !== 'boolean') appState.lexwareConfig.attachRbuText = true;
             if (typeof appState.lexwareConfig.uploadRbuPdf !== 'boolean') appState.lexwareConfig.uploadRbuPdf = true;
+            if (typeof appState.lexwareConfig.rbuIncludeActivities !== 'boolean') appState.lexwareConfig.rbuIncludeActivities = true;
             return appState.lexwareConfig;
         }
 
@@ -23505,6 +24168,8 @@ out center tags;`;
             if (prEl) prEl.value = cfg.proxyUrl || '';
             if (rtEl) rtEl.checked = cfg.attachRbuText !== false;
             if (rpEl) rpEl.checked = cfg.uploadRbuPdf !== false;
+            const raEl = document.getElementById('lexware-rbu-include-activities');
+            if (raEl) raEl.checked = cfg.rbuIncludeActivities !== false;
             const badge = document.getElementById('lexware-status-badge');
             if (badge) {
                 if (isLexwareConfigured()) {
@@ -23527,7 +24192,8 @@ out center tags;`;
                 pin: ((document.getElementById('lexware-pin') || {}).value || '').trim(),
                 proxyUrl: ((document.getElementById('lexware-proxy-url') || {}).value || '').trim(),
                 attachRbuText: rtEl ? Boolean(rtEl.checked) : true,
-                uploadRbuPdf: rpEl ? Boolean(rpEl.checked) : true
+                uploadRbuPdf: rpEl ? Boolean(rpEl.checked) : true,
+                rbuIncludeActivities: document.getElementById('lexware-rbu-include-activities') ? Boolean(document.getElementById('lexware-rbu-include-activities').checked) : true
             };
             saveState(true);
             renderLexwareSettings();
@@ -23546,10 +24212,15 @@ out center tags;`;
                 const umlTxt = uml ? ` · ${uml}` : '';
                 const gfTxt = b.billedGuestH > 0 ? ` · GF ${fmtNum(b.billedGuestH)}h` : '';
                 const ahTxt = b.adHocPct > 0 ? ` · Ad-hoc +${b.adHocPct}%` : '';
-                return `${i + 1}. ${dt} (${s.start}–${s.end}) · ${empN}${umlTxt}${route} | Ist ${fmtNum(b.totalH)}h · Abr. ${fmtNum(b.billedWorkH)}h${b.minApplied ? '*' : ''}${gfTxt}${ahTxt}`;
+                const includeActs = getLexwareConfig().rbuIncludeActivities !== false;
+                const actTxt = (includeActs && Array.isArray(s.activities) && s.activities.length)
+                    ? '\n   Aktivitäten: ' + s.activities.map(a => `${a.start || ''}-${a.end || ''} ${a.label || a.type || 'Dienst'}`).join(' · ')
+                    : '';
+                const ausfTxt = s.status === 'ausfall' ? ' · [Ausfallschicht bezahlt]' : '';
+                return `${i + 1}. ${dt} (${s.start}–${s.end}) · ${empN}${umlTxt}${route}${ausfTxt} | Ist ${fmtNum(b.totalH)}h · Abr. ${fmtNum(b.billedWorkH)}h${b.minApplied ? '*' : ''}${gfTxt}${ahTxt}${actTxt}`;
             });
             const items = [];
-            const chunkSize = 8;
+            const chunkSize = (getLexwareConfig().rbuIncludeActivities !== false) ? 5 : 8;
             const totalChunks = Math.ceil(lines.length / chunkSize);
             for (let c = 0; c < totalChunks; c++) {
                 const slice = lines.slice(c * chunkSize, (c + 1) * chunkSize);
@@ -31373,6 +32044,32 @@ out center tags;`;
         }
 
         /* ===================== START-INITIALISIERUNG ===================== */
+                (function bindCalendarSwipe() {
+            let startX = 0, startY = 0, active = false;
+            const attach = () => {
+                const el = document.getElementById('calendar-swipe-wrap');
+                if (!el || el.dataset.swipeBound === '1') return;
+                el.dataset.swipeBound = '1';
+                el.addEventListener('touchstart', ev => {
+                    if (!ev.touches || ev.touches.length !== 1) return;
+                    startX = ev.touches[0].clientX;
+                    startY = ev.touches[0].clientY;
+                    active = true;
+                }, { passive: true });
+                el.addEventListener('touchend', ev => {
+                    if (!active || !ev.changedTouches || !ev.changedTouches.length) return;
+                    active = false;
+                    const dx = ev.changedTouches[0].clientX - startX;
+                    const dy = ev.changedTouches[0].clientY - startY;
+                    if (Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+                        if (typeof changeMonth === 'function') changeMonth(dx < 0 ? 1 : -1);
+                    }
+                }, { passive: true });
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
+            else attach();
+        })();
+
         (function init() {
             applyTheme();
             updateEmailJsBadges();
